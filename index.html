@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>1/7</title>
+  <title>1/7 — Sliding Window Tracker</title>
 
   <!-- Mobile & Android Home Screen Meta Tags -->
   <meta name="theme-color" content="#059669" />
@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="1/7" />
-  <meta name="description" content="1/7 — A minimal once-a-week task tracker." />
+  <meta name="description" content="1/7 — A minimal sliding-window cooldown tracker." />
 
   <!-- Crisp Inline SVG Icon for Browser Tabs & Android Home Screen -->
   <link
@@ -45,6 +45,12 @@
       --emerald-600: #059669;
       --emerald-700: #047857;
       --emerald-950: #022c22;
+
+      --teal-50: #f0fdfa;
+      --teal-100: #ccfbf1;
+      --teal-200: #99f6e4;
+      --teal-700: #0f766e;
+      --teal-950: #042f2e;
 
       --amber-50: #fffbeb;
       --amber-100: #fef3c7;
@@ -128,7 +134,7 @@
     }
 
     /* =====================================================================
-       Header: Brand Badge, Editable Title & Week-Start Toggle
+       Header: Brand Badge, Editable Title & 6d/7d Window Toggle
        ===================================================================== */
     .app-header {
       display: flex;
@@ -147,12 +153,12 @@
 
     .brand-badge {
       flex-shrink: 0;
-      width: 40px;
-      height: 40px;
+      width: 42px;
+      height: 42px;
       border-radius: 12px;
       background: linear-gradient(135deg, var(--emerald-500), var(--emerald-700));
       color: #ffffff;
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: 800;
       letter-spacing: -0.04em;
       display: flex;
@@ -213,52 +219,8 @@
       color: var(--text-muted);
     }
 
-    .week-toggle-wrap {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
-
-    .week-toggle-label {
-      font-size: 0.65rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-light);
-    }
-
-    .segmented {
-      display: inline-flex;
-      background: #e2e8f0;
-      padding: 3px;
-      border-radius: 10px;
-      gap: 2px;
-    }
-
-    .segmented-btn {
-      padding: 6px 11px;
-      min-height: 32px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      border-radius: 7px;
-      color: var(--text-muted);
-      transition: all 0.15s ease;
-    }
-
-    .segmented-btn:hover {
-      color: var(--text);
-    }
-
-    .segmented-btn.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: var(--shadow-sm);
-    }
-
     /* =====================================================================
-       Three-State Status Banner (Emerald / Amber / Rose)
+       Four-State Status Banner (Ready / Cooldown / Done Today / Extra Today)
        ===================================================================== */
     .status-banner {
       border-radius: var(--radius-lg);
@@ -268,17 +230,18 @@
       transition: background-color 0.2s, border-color 0.2s;
     }
 
-    .status-banner.state-available {
+    .status-banner.state-ready,
+    .status-banner.state-done-today {
       background: var(--emerald-50);
       border-color: var(--emerald-200);
     }
 
-    .status-banner.state-done {
+    .status-banner.state-cooldown {
       background: var(--amber-50);
       border-color: var(--amber-200);
     }
 
-    .status-banner.state-over {
+    .status-banner.state-extra-today {
       background: var(--rose-50);
       border-color: var(--rose-200);
     }
@@ -314,6 +277,12 @@
     }
     .pill-emerald .pill-dot { background: var(--emerald-500); }
 
+    .pill-teal {
+      background: var(--teal-100);
+      color: var(--teal-700);
+    }
+    .pill-teal .pill-dot { background: var(--teal-700); }
+
     .pill-amber {
       background: var(--amber-100);
       color: var(--amber-700);
@@ -328,10 +297,11 @@
 
     .banner-countdown {
       font-size: 0.75rem;
-      font-weight: 600;
+      font-weight: 700;
     }
-    .state-done .banner-countdown { color: var(--amber-700); }
-    .state-over .banner-countdown { color: var(--rose-700); }
+    .state-cooldown .banner-countdown { color: var(--amber-700); }
+    .state-done-today .banner-countdown { color: var(--emerald-700); }
+    .state-extra-today .banner-countdown { color: var(--rose-700); }
 
     .banner-heading {
       margin: 0;
@@ -339,72 +309,19 @@
       font-weight: 800;
       letter-spacing: -0.02em;
     }
-    .state-available .banner-heading { color: var(--emerald-950); }
-    .state-done .banner-heading { color: var(--amber-950); }
-    .state-over .banner-heading { color: var(--rose-950); }
+    .state-ready .banner-heading,
+    .state-done-today .banner-heading { color: var(--emerald-950); }
+    .state-cooldown .banner-heading { color: var(--amber-950); }
+    .state-extra-today .banner-heading { color: var(--rose-950); }
 
     .banner-sub {
       margin: 4px 0 0;
       font-size: 0.875rem;
     }
-    .state-available .banner-sub { color: var(--emerald-700); }
-    .state-done .banner-sub { color: var(--amber-900); }
-    .state-over .banner-sub { color: var(--rose-700); }
-
-    .banner-note-box {
-      margin-top: 12px;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid var(--amber-200);
-      border-radius: var(--radius-md);
-      padding: 10px 12px;
-      font-size: 0.85rem;
-      color: var(--text);
-    }
-
-    .banner-note-label {
-      display: block;
-      font-size: 0.65rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--amber-700);
-      margin-bottom: 2px;
-    }
-
-    .banner-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .date-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid var(--rose-200);
-      border-radius: var(--radius-sm);
-      padding: 4px 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--rose-950);
-    }
-
-    .chip-tag {
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: var(--radius-full);
-    }
-    .chip-tag.first {
-      background: var(--emerald-100);
-      color: var(--emerald-700);
-    }
-    .chip-tag.extra {
-      background: var(--rose-100);
-      color: var(--rose-700);
-    }
+    .state-ready .banner-sub,
+    .state-done-today .banner-sub { color: var(--emerald-700); }
+    .state-cooldown .banner-sub { color: var(--amber-900); }
+    .state-extra-today .banner-sub { color: var(--rose-700); }
 
     .banner-footer {
       margin-top: 14px;
@@ -415,15 +332,17 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-    .state-done .banner-footer { border-top: 1px solid rgba(253, 230, 138, 0.85); }
-    .state-over .banner-footer { border-top: 1px solid rgba(254, 205, 211, 0.85); }
+    .state-cooldown .banner-footer { border-top: 1px solid rgba(253, 230, 138, 0.85); }
+    .state-done-today .banner-footer { border-top: 1px solid rgba(167, 243, 208, 0.85); }
+    .state-extra-today .banner-footer { border-top: 1px solid rgba(254, 205, 211, 0.85); }
 
     .banner-next-text {
       margin: 0;
       font-size: 0.82rem;
     }
-    .state-done .banner-next-text { color: var(--amber-900); }
-    .state-over .banner-next-text { color: var(--rose-950); }
+    .state-cooldown .banner-next-text { color: var(--amber-900); }
+    .state-done-today .banner-next-text { color: var(--emerald-950); }
+    .state-extra-today .banner-next-text { color: var(--rose-950); }
 
     /* =====================================================================
        Touch-Friendly Buttons
@@ -573,62 +492,30 @@
     }
 
     .cal-grid {
-      padding: 0 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .cal-week-row {
+      padding: 0 12px 14px;
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      padding: 4px;
-      border-radius: 14px;
-      transition: background-color 0.15s;
-    }
-
-    .cal-week-row.row-current {
-      box-shadow: inset 0 0 0 1px var(--emerald-200);
-      background: rgba(236, 253, 245, 0.45);
-    }
-
-    .cal-week-row.row-fulfilled {
-      background: rgba(236, 253, 245, 0.72);
-    }
-
-    .cal-week-row.row-fulfilled.row-current {
-      background: rgba(255, 251, 235, 0.8);
-      box-shadow: inset 0 0 0 1px var(--amber-200);
-    }
-
-    .cal-week-row.row-over {
-      background: rgba(255, 241, 242, 0.78);
-    }
-
-    .cal-week-row.row-over.row-current {
-      background: rgba(255, 241, 242, 0.92);
-      box-shadow: inset 0 0 0 1px var(--rose-200);
+      gap: 5px;
     }
 
     .day-cell {
       position: relative;
-      height: 46px;
+      height: 48px;
       width: 100%;
-      border-radius: 11px;
+      border-radius: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       font-size: 0.9rem;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--text);
       transition: background-color 0.12s, transform 0.1s, box-shadow 0.12s;
     }
 
     @media (min-width: 480px) {
       .day-cell {
-        height: 48px;
+        height: 52px;
       }
     }
 
@@ -638,25 +525,50 @@
 
     .day-cell.outside {
       color: var(--text-light);
+      font-weight: 500;
     }
 
-    .day-cell.today {
-      box-shadow: inset 0 0 0 2px var(--emerald-500);
-      font-weight: 700;
+    /* Cooldown day (unmarked day strictly between a logged date and its ready date) */
+    .day-cell.cooldown {
+      background: var(--amber-50);
+      color: var(--amber-900);
+    }
+    .day-cell.cooldown:hover {
+      background: var(--amber-100);
+    }
+    .day-cell.cooldown.outside {
+      opacity: 0.65;
+    }
+
+    /* Next Ready Date (latestLoggedDate + windowDays) */
+    .day-cell.next-ready {
+      background: var(--emerald-50);
       color: var(--emerald-700);
-      background: #ffffff;
+      border: 2px dashed var(--emerald-500);
+      font-weight: 800;
+    }
+    .day-cell.next-ready:hover {
+      background: var(--emerald-100);
     }
 
-    .day-cell.done-first {
+    /* Today outline ring (when unmarked) */
+    .day-cell.today {
+      box-shadow: inset 0 0 0 2px var(--text);
+      font-weight: 800;
+    }
+
+    /* Logged On Track */
+    .day-cell.done-clean {
       background: var(--emerald-600);
       color: #ffffff;
       font-weight: 700;
       box-shadow: var(--shadow-sm);
     }
-    .day-cell.done-first:hover {
+    .day-cell.done-clean:hover {
       background: var(--emerald-700);
     }
 
+    /* Logged Extra */
     .day-cell.done-extra {
       background: var(--rose-600);
       color: #ffffff;
@@ -667,6 +579,7 @@
       background: var(--rose-700);
     }
 
+    /* Selected ring */
     .day-cell.selected {
       box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--text);
       z-index: 2;
@@ -682,9 +595,18 @@
       justify-content: center;
       gap: 3px;
       margin-top: 2px;
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       line-height: 1;
       font-weight: 800;
+    }
+
+    .next-label {
+      font-size: 0.52rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--emerald-700);
+      margin-top: 2px;
+      line-height: 1;
     }
 
     .note-dot {
@@ -698,7 +620,7 @@
     .cal-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 16px;
+      gap: 10px 14px;
       padding: 10px 16px;
       background: #f8fafc;
       border-top: 1px solid var(--surface-muted);
@@ -713,14 +635,14 @@
     }
 
     .legend-swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
+      width: 11px;
+      height: 11px;
+      border-radius: 4px;
       display: inline-block;
     }
 
     /* =====================================================================
-       Day Detail Panel
+       Selected Day Detail Panel
        ===================================================================== */
     .day-panel {
       padding: 18px 20px;
@@ -753,34 +675,42 @@
       font-weight: 700;
       padding: 2px 8px;
       border-radius: var(--radius-full);
-      background: var(--emerald-100);
-      color: var(--emerald-700);
+      background: var(--surface-muted);
+      color: var(--text);
     }
 
-    .day-panel-week {
-      margin: 2px 0 0;
-      font-size: 0.75rem;
+    .day-panel-sub {
+      margin: 3px 0 0;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
-    .warning-box {
+    .info-box {
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      background: var(--rose-50);
-      border: 1px solid var(--rose-200);
       border-radius: var(--radius-md);
       padding: 10px 12px;
       margin-bottom: 12px;
       font-size: 0.82rem;
+    }
+
+    .info-box.preview-box {
+      background: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      color: var(--emerald-950);
+    }
+
+    .info-box.warning-box {
+      background: var(--rose-50);
+      border: 1px solid var(--rose-200);
       color: var(--rose-950);
     }
 
-    .warning-icon {
+    .info-icon {
       flex-shrink: 0;
       width: 16px;
       height: 16px;
-      color: var(--rose-600);
       margin-top: 2px;
     }
 
@@ -853,7 +783,7 @@
       letter-spacing: 0.05em;
     }
     .stat-label.clean { color: var(--emerald-700); }
-    .stat-label.over { color: var(--rose-600); }
+    .stat-label.extra { color: var(--rose-600); }
     .stat-label.total { color: var(--text-muted); }
 
     .stat-value {
@@ -933,13 +863,13 @@
     .log-date-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .log-date {
       font-size: 0.88rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--text);
     }
 
@@ -956,6 +886,10 @@
     .badge-rose {
       background: var(--rose-100);
       color: var(--rose-700);
+    }
+    .badge-gap {
+      background: var(--surface-muted);
+      color: var(--text-muted);
     }
 
     .log-note {
@@ -1016,7 +950,7 @@
 </head>
 <body>
   <main class="app-shell">
-    <!-- 1. Header: 1/7 Badge, Editable Title & Week-Start Toggle -->
+    <!-- 1. Header: 1/7 Badge & Editable Title -->
     <header class="app-header">
       <div class="brand-group">
         <div class="brand-badge" aria-hidden="true">1/7</div>
@@ -1035,20 +969,12 @@
               <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
             </svg>
           </div>
-          <p class="title-subtitle">Once-a-week tracker</p>
-        </div>
-      </div>
-
-      <div class="week-toggle-wrap">
-        <span class="week-toggle-label">Week starts</span>
-        <div class="segmented" role="group" aria-label="Week start day">
-          <button id="weekStartMon" type="button" class="segmented-btn">Mon</button>
-          <button id="weekStartSun" type="button" class="segmented-btn">Sun</button>
+          <p class="title-subtitle">7-day sliding cooldown</p>
         </div>
       </div>
     </header>
 
-    <!-- 2. Live Three-State Status Banner -->
+    <!-- 2. Live Four-State Status Banner -->
     <section id="statusBanner" class="status-banner" aria-live="polite"></section>
 
     <!-- 3. Interactive Monthly Calendar -->
@@ -1070,21 +996,34 @@
         </div>
       </div>
 
-      <div id="weekdayHeader" class="cal-weekdays"></div>
+      <div class="cal-weekdays" aria-hidden="true">
+        <div class="cal-weekday">Mon</div>
+        <div class="cal-weekday">Tue</div>
+        <div class="cal-weekday">Wed</div>
+        <div class="cal-weekday">Thu</div>
+        <div class="cal-weekday">Fri</div>
+        <div class="cal-weekday">Sat</div>
+        <div class="cal-weekday">Sun</div>
+      </div>
+
       <div id="calendarGrid" class="cal-grid"></div>
 
       <div class="cal-legend">
         <span class="legend-item">
           <span class="legend-swatch" style="background: var(--emerald-600);"></span>
-          On Track (1st)
+          On Track (✓)
         </span>
         <span class="legend-item">
           <span class="legend-swatch" style="background: var(--rose-600);"></span>
-          Over Limit (2nd+)
+          Extra (!)
         </span>
         <span class="legend-item">
-          <span class="legend-swatch" style="background: #ffffff; box-shadow: inset 0 0 0 2px var(--emerald-500);"></span>
-          Today
+          <span class="legend-swatch" style="background: var(--amber-100); border: 1px solid var(--amber-200);"></span>
+          Cooldown
+        </span>
+        <span class="legend-item">
+          <span class="legend-swatch" style="background: var(--emerald-50); border: 2px dashed var(--emerald-500);"></span>
+          Next Ready
         </span>
       </div>
     </section>
@@ -1096,12 +1035,12 @@
     <section class="card" aria-label="Statistics and history">
       <div class="stats-grid">
         <div class="stat-cell">
-          <p class="stat-label clean">Clean Weeks</p>
-          <p id="cleanWeeksCount" class="stat-value">0</p>
+          <p class="stat-label clean">On Track</p>
+          <p id="onTrackCount" class="stat-value">0</p>
         </div>
         <div class="stat-cell">
-          <p class="stat-label over">Over-Limit</p>
-          <p id="overLimitWeeksCount" class="stat-value">0</p>
+          <p class="stat-label extra">Extra</p>
+          <p id="extraCount" class="stat-value">0</p>
         </div>
         <div class="stat-cell">
           <p class="stat-label total">Total Logged</p>
@@ -1125,13 +1064,13 @@
 
   <script>
     /**
-     * 1/7 — Once-a-Week Task Tracker
-     * Zero-dependency vanilla JS with safe localStorage + in-memory fallback.
+     * 1/7 — Sliding Window Cooldown Tracker
+     * Zero-dependency vanilla JS with UTC date-only math & safe localStorage fallback.
      */
     document.addEventListener('DOMContentLoaded', function () {
       'use strict';
 
-      const STORAGE_KEY = 'one_of_seven_tracker_v1';
+      const STORAGE_KEY = 'one_of_seven_sliding_v1';
       let memoryStore = null;
 
       function safeReadStorage() {
@@ -1154,79 +1093,64 @@
       }
 
       /* --------------------------------------------------------------------
-       * Local-Timezone-Safe Date Helpers
+       * UTC / Date-Only Math Helpers (DST-Safe)
        * -------------------------------------------------------------------- */
-      function getLocalToday() {
+      function getLocalTodayKey() {
         const now = new Date();
-        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      }
-
-      function toDateKey(date) {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
         return y + '-' + m + '-' + d;
       }
 
-      function parseDateKey(key) {
-        const parts = key.split('-').map(Number);
-        return new Date(parts[0], parts[1] - 1, parts[2]);
+      function keyToUtcMs(key) {
+        const p = key.split('-').map(Number);
+        return Date.UTC(p[0], p[1] - 1, p[2]);
       }
 
-      function addDays(date, days) {
-        return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+      function utcMsToKey(ms) {
+        const d = new Date(ms);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
       }
 
-      function diffDays(dateA, dateB) {
-        const utcA = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
-        const utcB = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
-        return Math.round((utcB - utcA) / 86400000);
+      function addDaysKey(key, days) {
+        return utcMsToKey(keyToUtcMs(key) + days * 86400000);
       }
 
-      function getWeekStart(date, weekStartsOn) {
-        const day = date.getDay(); // 0 = Sun ... 6 = Sat
-        const offset = (day - weekStartsOn + 7) % 7;
-        return addDays(date, -offset);
+      function diffDaysKeys(fromKey, toKey) {
+        return Math.round((keyToUtcMs(toKey) - keyToUtcMs(fromKey)) / 86400000);
       }
 
-      function getWeekEnd(date, weekStartsOn) {
-        return addDays(getWeekStart(date, weekStartsOn), 6);
+      function keyToLocalDate(key) {
+        const p = key.split('-').map(Number);
+        return new Date(p[0], p[1] - 1, p[2]);
       }
 
-      function getWeekKey(date, weekStartsOn) {
-        return toDateKey(getWeekStart(date, weekStartsOn));
+      function formatShortDate(key) {
+        return keyToLocalDate(key).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+        });
       }
 
-      function formatShortDate(date) {
-        return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      }
-
-      function formatFullDate(date) {
-        return date.toLocaleDateString(undefined, {
+      function formatFullDate(key) {
+        return keyToLocalDate(key).toLocaleDateString(undefined, {
           weekday: 'long',
           month: 'short',
           day: 'numeric',
         });
       }
 
-      function formatFullDateWithYear(date) {
-        return date.toLocaleDateString(undefined, {
+      function formatFullDateWithYear(key) {
+        return keyToLocalDate(key).toLocaleDateString(undefined, {
           weekday: 'short',
           month: 'short',
           day: 'numeric',
           year: 'numeric',
         });
-      }
-
-      function formatWeekRange(date, weekStartsOn) {
-        const start = getWeekStart(date, weekStartsOn);
-        const end = getWeekEnd(date, weekStartsOn);
-        const sameMonth = start.getMonth() === end.getMonth();
-        const startStr = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-        const endStr = sameMonth
-          ? end.toLocaleDateString(undefined, { day: 'numeric' })
-          : end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-        return startStr + ' – ' + endStr;
       }
 
       function escapeHtml(str) {
@@ -1238,34 +1162,32 @@
       /* --------------------------------------------------------------------
        * Application State
        * -------------------------------------------------------------------- */
+      const WINDOW_DAYS = 7; // Strict 7-day sliding window (e.g., 7th -> 14th)
+
       let state = {
         title: '1/7',
-        weekStartsOn: 1, // 1 = Monday, 0 = Sunday
         completions: {}, // { 'YYYY-MM-DD': { note: string, completedAt: number } }
       };
 
-      const todayDate = getLocalToday();
-      const todayKey = toDateKey(todayDate);
-      let viewYear = todayDate.getFullYear();
-      let viewMonth = todayDate.getMonth();
+      const todayKey = getLocalTodayKey();
+      const todayParts = todayKey.split('-').map(Number);
+      let viewYear = todayParts[0];
+      let viewMonth = todayParts[1] - 1; // 0-indexed
       let selectedDateKey = todayKey;
       let isLogOpen = true;
       let toastTimer = null;
 
       // DOM References
       const taskTitleInput = document.getElementById('taskTitleInput');
-      const weekStartMonBtn = document.getElementById('weekStartMon');
-      const weekStartSunBtn = document.getElementById('weekStartSun');
       const statusBanner = document.getElementById('statusBanner');
       const calendarMonthLabel = document.getElementById('calendarMonthLabel');
-      const weekdayHeader = document.getElementById('weekdayHeader');
       const calendarGrid = document.getElementById('calendarGrid');
       const prevMonthBtn = document.getElementById('prevMonthBtn');
       const nextMonthBtn = document.getElementById('nextMonthBtn');
       const todayBtn = document.getElementById('todayBtn');
       const dayPanel = document.getElementById('dayPanel');
-      const cleanWeeksCountEl = document.getElementById('cleanWeeksCount');
-      const overLimitWeeksCountEl = document.getElementById('overLimitWeeksCount');
+      const onTrackCountEl = document.getElementById('onTrackCount');
+      const extraCountEl = document.getElementById('extraCount');
       const totalLoggedCountEl = document.getElementById('totalLoggedCount');
       const toggleLogBtn = document.getElementById('toggleLogBtn');
       const logChevron = document.getElementById('logChevron');
@@ -1277,9 +1199,6 @@
         if (saved && typeof saved === 'object') {
           if (typeof saved.title === 'string' && saved.title.trim()) {
             state.title = saved.title;
-          }
-          if (saved.weekStartsOn === 0 || saved.weekStartsOn === 1) {
-            state.weekStartsOn = saved.weekStartsOn;
           }
           if (saved.completions && typeof saved.completions === 'object') {
             state.completions = saved.completions;
@@ -1297,27 +1216,80 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () {
           toastEl.classList.remove('visible');
-        }, 2200);
+        }, 2300);
       }
 
       /* --------------------------------------------------------------------
-       * Domain Logic
+       * Sliding Window Evaluation Engine
        * -------------------------------------------------------------------- */
-      function getCompletionsInWeek(date) {
-        const targetWeekKey = getWeekKey(date, state.weekStartsOn);
-        return Object.keys(state.completions)
-          .filter(function (key) {
-            return getWeekKey(parseDateKey(key), state.weekStartsOn) === targetWeekKey;
-          })
-          .sort();
+      function evaluateTimeline() {
+        const sortedKeys = Object.keys(state.completions).sort(); // Ascending YYYY-MM-DD
+        const evaluated = {}; // key -> { status: 'clean'|'extra', gap: number|null, prevKey: string|null, readyDate: string }
+        const cooldownSet = new Set();
+        let cleanCount = 0;
+        let extraCount = 0;
+
+        for (let i = 0; i < sortedKeys.length; i++) {
+          const key = sortedKeys[i];
+          const prevKey = i > 0 ? sortedKeys[i - 1] : null;
+          const gap = prevKey ? diffDaysKeys(prevKey, key) : null;
+          const isExtra = prevKey !== null && gap < WINDOW_DAYS;
+          const status = isExtra ? 'extra' : 'clean';
+          const readyDate = addDaysKey(key, WINDOW_DAYS);
+
+          if (isExtra) extraCount += 1;
+          else cleanCount += 1;
+
+          evaluated[key] = {
+            status: status,
+            gap: gap,
+            prevKey: prevKey,
+            readyDate: readyDate,
+          };
+
+          // Mark unmarked days strictly between key and readyDate as cooldown days
+          for (let offset = 1; offset < WINDOW_DAYS; offset++) {
+            const cdKey = addDaysKey(key, offset);
+            if (!state.completions[cdKey]) {
+              cooldownSet.add(cdKey);
+            }
+          }
+        }
+
+        const latestKey = sortedKeys.length > 0 ? sortedKeys[sortedKeys.length - 1] : null;
+        const nextReadyKey = latestKey ? addDaysKey(latestKey, WINDOW_DAYS) : null;
+
+        return {
+          sortedKeys: sortedKeys,
+          evaluated: evaluated,
+          cooldownSet: cooldownSet,
+          latestKey: latestKey,
+          nextReadyKey: nextReadyKey,
+          cleanCount: cleanCount,
+          extraCount: extraCount,
+          totalCount: sortedKeys.length,
+        };
       }
 
-      function getCompletionRankInWeek(dateKey) {
-        if (!state.completions[dateKey]) return 0;
-        const weekKeys = getCompletionsInWeek(parseDateKey(dateKey));
-        return weekKeys.indexOf(dateKey) + 1;
+      /**
+       * Finds the most recent logged date strictly before (or on, if inclusive) targetKey.
+       */
+      function findLatestLoggedBefore(sortedKeys, targetKey, inclusive) {
+        let found = null;
+        for (let i = 0; i < sortedKeys.length; i++) {
+          const k = sortedKeys[i];
+          if (inclusive ? k <= targetKey : k < targetKey) {
+            found = k;
+          } else {
+            break;
+          }
+        }
+        return found;
       }
 
+      /* --------------------------------------------------------------------
+       * Mutations
+       * -------------------------------------------------------------------- */
       function markDayDone(dateKey, noteText) {
         state.completions[dateKey] = {
           note: typeof noteText === 'string' ? noteText.trim() : '',
@@ -1332,7 +1304,7 @@
           delete state.completions[dateKey];
           saveState();
           renderAll();
-          showToast('Entry removed');
+          showToast('Entry removed — window recalculated');
         }
       }
 
@@ -1345,30 +1317,6 @@
         }
       }
 
-      function calculateStats() {
-        const completedKeys = Object.keys(state.completions);
-        const weekCounts = {};
-
-        completedKeys.forEach(function (k) {
-          const wk = getWeekKey(parseDateKey(k), state.weekStartsOn);
-          weekCounts[wk] = (weekCounts[wk] || 0) + 1;
-        });
-
-        let cleanWeeks = 0;
-        let overLimitWeeks = 0;
-
-        Object.keys(weekCounts).forEach(function (wk) {
-          if (weekCounts[wk] === 1) cleanWeeks += 1;
-          else if (weekCounts[wk] >= 2) overLimitWeeks += 1;
-        });
-
-        return {
-          cleanWeeks: cleanWeeks,
-          overLimitWeeks: overLimitWeeks,
-          totalLogged: completedKeys.length,
-        };
-      }
-
       /* --------------------------------------------------------------------
        * Render Functions
        * -------------------------------------------------------------------- */
@@ -1376,284 +1324,267 @@
         if (document.activeElement !== taskTitleInput) {
           taskTitleInput.value = state.title;
         }
-        weekStartMonBtn.classList.toggle('active', state.weekStartsOn === 1);
-        weekStartSunBtn.classList.toggle('active', state.weekStartsOn === 0);
       }
 
-      function renderStatusBanner() {
-        const thisWeekCompletions = getCompletionsInWeek(todayDate);
-        const weekRangeStr = formatWeekRange(todayDate, state.weekStartsOn);
-        const nextWeekStart = addDays(getWeekStart(todayDate, state.weekStartsOn), 7);
-        const daysUntil = diffDays(todayDate, nextWeekStart);
-        const countdownText = daysUntil === 1 ? 'Resets tomorrow' : 'Resets in ' + daysUntil + ' days';
-        const isTodayMarked = Boolean(state.completions[todayKey]);
+      function renderStatusBanner(tl) {
+        const todayEval = tl.evaluated[todayKey];
+        const latestOnOrBeforeToday = findLatestLoggedBefore(tl.sortedKeys, todayKey, true);
 
-        if (thisWeekCompletions.length === 0) {
-          // State 1: Available (Emerald)
-          statusBanner.className = 'status-banner state-available';
+        if (todayEval && todayEval.status === 'clean') {
+          // State C: Done Today, On Track (Emerald)
+          const nextReady = todayEval.readyDate;
+          statusBanner.className = 'status-banner state-done-today';
           statusBanner.innerHTML =
             '<div class="banner-top">' +
-              '<span class="pill pill-emerald"><span class="pill-dot"></span>Available</span>' +
+              '<span class="pill pill-emerald"><span class="pill-dot"></span>Done Today · On Track</span>' +
+              '<span class="banner-countdown">+' + WINDOW_DAYS + 'd window</span>' +
             '</div>' +
-            '<h1 class="banner-heading">Yes — you can do it today</h1>' +
-            '<p class="banner-sub">Week of ' + escapeHtml(weekRangeStr) + '</p>' +
-            '<div style="margin-top: 14px;">' +
-              '<button id="bannerMarkTodayBtn" type="button" class="btn btn-emerald btn-full-mobile">' +
-                '✓ Mark Done Today' +
-              '</button>' +
+            '<h1 class="banner-heading">Done today</h1>' +
+            '<p class="banner-sub">Nice work staying on schedule.</p>' +
+            '<div class="banner-footer">' +
+              '<p class="banner-next-text">Next ready: <strong>' + escapeHtml(formatFullDate(nextReady)) + '</strong></p>' +
+              '<button id="bannerUndoTodayBtn" type="button" class="btn btn-sm btn-ghost">Undo Today</button>' +
             '</div>';
 
-          document.getElementById('bannerMarkTodayBtn').addEventListener('click', function () {
-            markDayDone(todayKey, '');
-            selectedDateKey = todayKey;
-            viewYear = todayDate.getFullYear();
-            viewMonth = todayDate.getMonth();
-            renderAll();
-            showToast('Marked done for this week');
+          document.getElementById('bannerUndoTodayBtn').addEventListener('click', function () {
+            unmarkDay(todayKey);
           });
-        } else if (thisWeekCompletions.length === 1) {
-          // State 2: Already Done (Amber)
-          const doneKey = thisWeekCompletions[0];
-          const doneDate = parseDateKey(doneKey);
-          const doneEntry = state.completions[doneKey];
+          return;
+        }
 
-          statusBanner.className = 'status-banner state-done';
+        if (todayEval && todayEval.status === 'extra') {
+          // State D: Done Today, Extra / Over Limit (Rose)
+          const nextReady = todayEval.readyDate;
+          statusBanner.className = 'status-banner state-extra-today';
           statusBanner.innerHTML =
             '<div class="banner-top">' +
-              '<span class="pill pill-amber"><span class="pill-dot"></span>Already Done · 1/1</span>' +
-              '<span class="banner-countdown">' + escapeHtml(countdownText) + '</span>' +
+              '<span class="pill pill-rose"><span class="pill-dot"></span>Logged Early · Extra</span>' +
+              '<span class="banner-countdown">Window reset</span>' +
             '</div>' +
-            '<h1 class="banner-heading">Already done this week — hold off</h1>' +
-            '<p class="banner-sub">Completed on <strong>' + escapeHtml(formatFullDate(doneDate)) + '</strong></p>' +
-            (doneEntry.note
-              ? '<div class="banner-note-box"><span class="banner-note-label">Note</span>' + escapeHtml(doneEntry.note) + '</div>'
-              : '') +
+            '<h1 class="banner-heading">Logged early today — window reset</h1>' +
+            '<p class="banner-sub">' + todayEval.gap + 'd after ' + escapeHtml(formatShortDate(todayEval.prevKey)) + ' (target: ' + WINDOW_DAYS + 'd).</p>' +
             '<div class="banner-footer">' +
-              '<p class="banner-next-text">Next available: <strong>' + escapeHtml(formatFullDate(nextWeekStart)) + '</strong></p>' +
-              (!isTodayMarked
-                ? '<button id="bannerMarkAnywayBtn" type="button" class="btn btn-sm btn-rose-outline">Did it anyway? Mark Today</button>'
-                : '<button id="bannerUndoTodayBtn" type="button" class="btn btn-sm btn-ghost">Undo Today</button>') +
+              '<p class="banner-next-text">New next ready: <strong>' + escapeHtml(formatFullDate(nextReady)) + '</strong></p>' +
+              '<button id="bannerUndoTodayBtn" type="button" class="btn btn-sm btn-ghost">Undo Today</button>' +
             '</div>';
 
-          const markAnywayBtn = document.getElementById('bannerMarkAnywayBtn');
-          if (markAnywayBtn) {
-            markAnywayBtn.addEventListener('click', function () {
+          document.getElementById('bannerUndoTodayBtn').addEventListener('click', function () {
+            unmarkDay(todayKey);
+          });
+          return;
+        }
+
+        // Today is NOT marked. Check against latestOnOrBeforeToday.
+        if (latestOnOrBeforeToday) {
+          const readyKey = addDaysKey(latestOnOrBeforeToday, WINDOW_DAYS);
+          const daysLeft = diffDaysKeys(todayKey, readyKey);
+
+          if (daysLeft > 0) {
+            // State B: Cooldown / Hold Off (Amber)
+            const countdownText = daysLeft === 1 ? '1 day left' : daysLeft + ' days left';
+            statusBanner.className = 'status-banner state-cooldown';
+            statusBanner.innerHTML =
+              '<div class="banner-top">' +
+                '<span class="pill pill-amber"><span class="pill-dot"></span>Cooldown · Hold Off</span>' +
+                '<span class="banner-countdown">' + escapeHtml(countdownText) + '</span>' +
+              '</div>' +
+              '<h1 class="banner-heading">Hold off — in cooldown</h1>' +
+              '<p class="banner-sub">Last done on <strong>' + escapeHtml(formatFullDate(latestOnOrBeforeToday)) + '</strong></p>' +
+              '<div class="banner-footer">' +
+                '<p class="banner-next-text">Next ready: <strong>' + escapeHtml(formatFullDate(readyKey)) + '</strong></p>' +
+                '<button id="bannerMarkAnywayBtn" type="button" class="btn btn-sm btn-rose-outline">Did it anyway? Mark Today</button>' +
+              '</div>';
+
+            document.getElementById('bannerMarkAnywayBtn').addEventListener('click', function () {
               markDayDone(todayKey, '');
               selectedDateKey = todayKey;
-              viewYear = todayDate.getFullYear();
-              viewMonth = todayDate.getMonth();
+              viewYear = todayParts[0];
+              viewMonth = todayParts[1] - 1;
               renderAll();
-              showToast('Logged today as over-limit');
+              showToast('Logged early — next ready shifted to ' + formatShortDate(addDaysKey(todayKey, WINDOW_DAYS)));
             });
-          }
-
-          const undoTodayBtn = document.getElementById('bannerUndoTodayBtn');
-          if (undoTodayBtn) {
-            undoTodayBtn.addEventListener('click', function () {
-              unmarkDay(todayKey);
-            });
-          }
-        } else {
-          // State 3: Over Limit (Rose)
-          const count = thisWeekCompletions.length;
-          const chipsHtml = thisWeekCompletions
-            .map(function (k, idx) {
-              const d = parseDateKey(k);
-              const tag = idx === 0
-                ? '<span class="chip-tag first">1st</span>'
-                : '<span class="chip-tag extra">Extra</span>';
-              return '<span class="date-chip">' + escapeHtml(formatShortDate(d)) + tag + '</span>';
-            })
-            .join('');
-
-          statusBanner.className = 'status-banner state-over';
-          statusBanner.innerHTML =
-            '<div class="banner-top">' +
-              '<span class="pill pill-rose"><span class="pill-dot"></span>Over Limit</span>' +
-              '<span class="banner-countdown">' + escapeHtml(countdownText) + '</span>' +
-            '</div>' +
-            '<h1 class="banner-heading">Over limit this week (' + count + ' times)</h1>' +
-            '<div class="banner-chips">' + chipsHtml + '</div>' +
-            '<div class="banner-footer">' +
-              '<p class="banner-next-text">Next reset: <strong>' + escapeHtml(formatFullDate(nextWeekStart)) + '</strong></p>' +
-              (!isTodayMarked
-                ? '<button id="bannerLogAnywayBtn" type="button" class="btn btn-sm btn-rose">Log Today Anyway</button>'
-                : '<button id="bannerUndoTodayBtn" type="button" class="btn btn-sm btn-ghost">Undo Today</button>') +
-            '</div>';
-
-          const logAnywayBtn = document.getElementById('bannerLogAnywayBtn');
-          if (logAnywayBtn) {
-            logAnywayBtn.addEventListener('click', function () {
-              markDayDone(todayKey, '');
-              selectedDateKey = todayKey;
-              viewYear = todayDate.getFullYear();
-              viewMonth = todayDate.getMonth();
-              renderAll();
-              showToast('Logged today as over-limit');
-            });
-          }
-
-          const undoTodayBtn = document.getElementById('bannerUndoTodayBtn');
-          if (undoTodayBtn) {
-            undoTodayBtn.addEventListener('click', function () {
-              unmarkDay(todayKey);
-            });
+            return;
           }
         }
+
+        // State A: Available / Ready (Emerald)
+        const previewNext = addDaysKey(todayKey, WINDOW_DAYS);
+        statusBanner.className = 'status-banner state-ready';
+        statusBanner.innerHTML =
+          '<div class="banner-top">' +
+            '<span class="pill pill-emerald"><span class="pill-dot"></span>Ready</span>' +
+          '</div>' +
+          '<h1 class="banner-heading">You can do it today</h1>' +
+          '<p class="banner-sub">' +
+            (latestOnOrBeforeToday
+              ? 'Last done ' + diffDaysKeys(latestOnOrBeforeToday, todayKey) + 'd ago (' + escapeHtml(formatShortDate(latestOnOrBeforeToday)) + ').'
+              : 'No entries logged yet. Next ready will be ' + escapeHtml(formatShortDate(previewNext)) + '.') +
+          '</p>' +
+          '<div style="margin-top: 14px;">' +
+            '<button id="bannerMarkTodayBtn" type="button" class="btn btn-emerald btn-full-mobile">✓ Mark Done Today</button>' +
+          '</div>';
+
+        document.getElementById('bannerMarkTodayBtn').addEventListener('click', function () {
+          markDayDone(todayKey, '');
+          selectedDateKey = todayKey;
+          viewYear = todayParts[0];
+          viewMonth = todayParts[1] - 1;
+          renderAll();
+          showToast('Marked done — next ready ' + formatShortDate(previewNext));
+        });
       }
 
-      function renderCalendar() {
+      function renderCalendar(tl) {
         const firstOfMonth = new Date(viewYear, viewMonth, 1);
         calendarMonthLabel.textContent = firstOfMonth.toLocaleDateString(undefined, {
           month: 'long',
           year: 'numeric',
         });
 
-        const dayNames = state.weekStartsOn === 1
-          ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-          : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        // Start grid on Monday of the week containing the 1st of the month
+        const firstDow = firstOfMonth.getDay(); // 0=Sun..6=Sat
+        const mondayOffset = (firstDow + 6) % 7;
+        const firstMonthKey =
+          viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-01';
+        const gridStartKey = addDaysKey(firstMonthKey, -mondayOffset);
 
-        weekdayHeader.innerHTML = dayNames
-          .map(function (name) {
-            return '<div class="cal-weekday">' + name + '</div>';
-          })
-          .join('');
-
-        const gridStart = getWeekStart(firstOfMonth, state.weekStartsOn);
         const lastOfMonth = new Date(viewYear, viewMonth + 1, 0);
-        const gridEnd = getWeekEnd(lastOfMonth, state.weekStartsOn);
-        const currentWeekKey = getWeekKey(todayDate, state.weekStartsOn);
+        const lastMonthKey =
+          viewYear + '-' + String(viewMonth + 1).padStart(2, '0') + '-' + String(lastOfMonth.getDate()).padStart(2, '0');
+        const lastDow = lastOfMonth.getDay();
+        const sundayOffset = (7 - lastDow) % 7;
+        const gridEndKey = addDaysKey(lastMonthKey, sundayOffset);
 
-        const weekCompletionsMap = {};
-        Object.keys(state.completions)
-          .sort()
-          .forEach(function (k) {
-            const wk = getWeekKey(parseDateKey(k), state.weekStartsOn);
-            if (!weekCompletionsMap[wk]) weekCompletionsMap[wk] = [];
-            weekCompletionsMap[wk].push(k);
-          });
+        let cellsHtml = '';
+        let cursorKey = gridStartKey;
 
-        let rowsHtml = '';
-        let cursor = gridStart;
+        while (cursorKey <= gridEndKey) {
+          const parts = cursorKey.split('-').map(Number);
+          const inMonth = (parts[1] - 1) === viewMonth;
+          const isToday = cursorKey === todayKey;
+          const isSelected = cursorKey === selectedDateKey;
+          const entry = state.completions[cursorKey];
+          const evalInfo = tl.evaluated[cursorKey];
+          const isDone = Boolean(entry && evalInfo);
+          const isExtra = isDone && evalInfo.status === 'extra';
+          const isNextReady = !isDone && tl.nextReadyKey === cursorKey;
+          const isCooldown = !isDone && !isNextReady && tl.cooldownSet.has(cursorKey);
+          const hasNote = Boolean(entry && entry.note);
 
-        while (cursor <= gridEnd) {
-          const rowWeekKey = toDateKey(cursor);
-          const isCurrentWeek = rowWeekKey === currentWeekKey;
-          const rowDoneKeys = weekCompletionsMap[rowWeekKey] || [];
-          const rowCount = rowDoneKeys.length;
+          let cellClass = 'day-cell';
+          if (!inMonth && !isDone) cellClass += ' outside';
+          if (isCooldown) cellClass += ' cooldown';
+          if (isNextReady) cellClass += ' next-ready';
+          if (isToday && !isDone) cellClass += ' today';
+          if (isDone && !isExtra) cellClass += ' done-clean';
+          if (isDone && isExtra) cellClass += ' done-extra';
+          if (isSelected) cellClass += ' selected';
 
-          let rowClass = 'cal-week-row';
-          if (isCurrentWeek) rowClass += ' row-current';
-          if (rowCount === 1) rowClass += ' row-fulfilled';
-          else if (rowCount >= 2) rowClass += ' row-over';
-
-          let cellsHtml = '';
-          for (let i = 0; i < 7; i++) {
-            const cellDate = addDays(cursor, i);
-            const cellKey = toDateKey(cellDate);
-            const inMonth = cellDate.getMonth() === viewMonth;
-            const isToday = cellKey === todayKey;
-            const isSelected = cellKey === selectedDateKey;
-            const completion = state.completions[cellKey];
-            const isDone = Boolean(completion);
-            const hasNote = Boolean(completion && completion.note);
-            const rankInWeek = isDone ? rowDoneKeys.indexOf(cellKey) + 1 : 0;
-            const isExtra = rankInWeek >= 2;
-
-            let cellClass = 'day-cell';
-            if (!inMonth && !isDone) cellClass += ' outside';
-            if (isToday && !isDone) cellClass += ' today';
-            if (isDone && !isExtra) cellClass += ' done-first';
-            if (isDone && isExtra) cellClass += ' done-extra';
-            if (isSelected) cellClass += ' selected';
-
-            const metaHtml = isDone
-              ? '<span class="day-meta">' +
-                  (isExtra ? '!' : '✓') +
-                  (hasNote ? '<span class="note-dot" title="Has note"></span>' : '') +
-                '</span>'
-              : '';
-
-            cellsHtml +=
-              '<button type="button" class="' + cellClass + '" data-date-key="' + cellKey + '" aria-pressed="' + isSelected + '">' +
-                '<span class="day-num">' + cellDate.getDate() + '</span>' +
-                metaHtml +
-              '</button>';
+          let subHtml = '';
+          if (isDone) {
+            subHtml =
+              '<span class="day-meta">' +
+                (isExtra ? '!' : '✓') +
+                (hasNote ? '<span class="note-dot" title="Has note"></span>' : '') +
+              '</span>';
+          } else if (isNextReady) {
+            subHtml = '<span class="next-label">NEXT</span>';
           }
 
-          rowsHtml += '<div class="' + rowClass + '">' + cellsHtml + '</div>';
-          cursor = addDays(cursor, 7);
+          cellsHtml +=
+            '<button type="button" class="' + cellClass + '" data-date-key="' + cursorKey + '" aria-pressed="' + isSelected + '">' +
+              '<span class="day-num">' + parts[2] + '</span>' +
+              subHtml +
+            '</button>';
+
+          cursorKey = addDaysKey(cursorKey, 1);
         }
 
-        calendarGrid.innerHTML = rowsHtml;
+        calendarGrid.innerHTML = cellsHtml;
 
         calendarGrid.querySelectorAll('button[data-date-key]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             const key = btn.getAttribute('data-date-key');
-            const clickedDate = parseDateKey(key);
+            const p = key.split('-').map(Number);
             selectedDateKey = key;
-            if (clickedDate.getMonth() !== viewMonth || clickedDate.getFullYear() !== viewYear) {
-              viewYear = clickedDate.getFullYear();
-              viewMonth = clickedDate.getMonth();
+            if (p[0] !== viewYear || (p[1] - 1) !== viewMonth) {
+              viewYear = p[0];
+              viewMonth = p[1] - 1;
             }
-            renderCalendar();
-            renderDayPanel();
+            renderCalendar(tl);
+            renderDayPanel(tl);
           });
         });
       }
 
-      function renderDayPanel() {
-        const selectedDate = parseDateKey(selectedDateKey);
-        const completion = state.completions[selectedDateKey];
-        const isDone = Boolean(completion);
-        const weekCompletions = getCompletionsInWeek(selectedDate);
-        const rankInWeek = getCompletionRankInWeek(selectedDateKey);
-        const isExtra = rankInWeek >= 2;
-        const weekRangeStr = formatWeekRange(selectedDate, state.weekStartsOn);
+      function renderDayPanel(tl) {
+        const entry = state.completions[selectedDateKey];
+        const evalInfo = tl.evaluated[selectedDateKey];
+        const isDone = Boolean(entry && evalInfo);
         const isToday = selectedDateKey === todayKey;
+        const previewReadyDate = addDaysKey(selectedDateKey, WINDOW_DAYS);
 
-        let statusBadgeHtml = '<span class="pill" style="background: var(--surface-muted); color: var(--text-muted);">Available</span>';
-        if (isDone) {
-          statusBadgeHtml = isExtra
-            ? '<span class="pill pill-rose">Completed · Over Limit</span>'
-            : '<span class="pill pill-emerald">Completed · On Track</span>';
-        }
+        // Determine if unmarked date is in cooldown relative to the most recent logged date before it
+        const prevLoggedKey = findLatestLoggedBefore(tl.sortedKeys, selectedDateKey, false);
+        const gapFromPrev = prevLoggedKey ? diffDaysKeys(prevLoggedKey, selectedDateKey) : null;
+        const isInCooldown = !isDone && prevLoggedKey !== null && gapFromPrev < WINDOW_DAYS;
 
+        let badgeHtml = '';
+        let subText = '';
         let bodyHtml = '';
 
         if (isDone) {
+          const isExtra = evalInfo.status === 'extra';
+          badgeHtml = isExtra
+            ? '<span class="pill pill-rose">Logged · Extra</span>'
+            : '<span class="pill pill-emerald">Logged · On Track</span>';
+
+          subText = evalInfo.prevKey
+            ? (isExtra
+                ? evalInfo.gap + 'd after ' + formatShortDate(evalInfo.prevKey) + ' · Next ready: ' + formatShortDate(evalInfo.readyDate)
+                : '+' + evalInfo.gap + 'd gap · Next ready: ' + formatShortDate(evalInfo.readyDate))
+            : 'First logged entry · Next ready: ' + formatShortDate(evalInfo.readyDate);
+
           bodyHtml =
             '<label for="dayNoteInput" class="field-label">Note for this day</label>' +
             '<textarea id="dayNoteInput" class="note-textarea" maxlength="240" placeholder="Add a short note (optional)...">' +
-              escapeHtml(completion.note || '') +
+              escapeHtml(entry.note || '') +
             '</textarea>' +
             '<div class="panel-actions">' +
               '<button id="saveNoteBtn" type="button" class="btn btn-sm btn-dark">Save Note</button>' +
               '<button id="removeEntryBtn" type="button" class="btn btn-sm btn-rose-soft">Remove Entry</button>' +
             '</div>';
-        } else if (weekCompletions.length > 0) {
-          const formattedDates = weekCompletions
-            .map(function (k) {
-              return formatShortDate(parseDateKey(k));
-            })
-            .join(', ');
+        } else if (isInCooldown) {
+          badgeHtml = '<span class="pill pill-amber">In Cooldown</span>';
+          subText = 'Only ' + gapFromPrev + 'd after ' + formatShortDate(prevLoggedKey) + ' (ready ' + formatShortDate(addDaysKey(prevLoggedKey, WINDOW_DAYS)) + ')';
 
           bodyHtml =
-            '<div class="warning-box">' +
-              '<svg class="warning-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<div class="info-box warning-box">' +
+              '<svg class="info-icon" style="color: var(--rose-600);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
                 '<circle cx="12" cy="12" r="10"></circle>' +
                 '<line x1="12" y1="8" x2="12" y2="12"></line>' +
                 '<line x1="12" y1="16" x2="12.01" y2="16"></line>' +
               '</svg>' +
-              '<span>Already logged on <strong>' + escapeHtml(formattedDates) + '</strong> this week. Marking this day will count as over-limit.</span>' +
+              '<span>Marking this day counts as <strong>Extra</strong> and resets next ready to <strong>' + escapeHtml(formatFullDate(previewReadyDate)) + '</strong>.</span>' +
             '</div>' +
             '<label for="dayNoteInput" class="field-label">Optional note</label>' +
-            '<textarea id="dayNoteInput" class="note-textarea rose-focus" maxlength="240" placeholder="Why did you do it again? (optional)..."></textarea>' +
+            '<textarea id="dayNoteInput" class="note-textarea rose-focus" maxlength="240" placeholder="Why did you do it early? (optional)..."></textarea>' +
             '<div class="panel-actions">' +
-              '<button id="markAnywayBtn" type="button" class="btn btn-rose btn-full-mobile">! Mark Done Anyway</button>' +
+              '<button id="markAnywayBtn" type="button" class="btn btn-rose btn-full-mobile">! Mark Done Anyway (Extra)</button>' +
             '</div>';
         } else {
+          badgeHtml = '<span class="pill pill-emerald">Ready</span>';
+          subText = prevLoggedKey
+            ? gapFromPrev + 'd after ' + formatShortDate(prevLoggedKey)
+            : 'Available to log';
+
           bodyHtml =
+            '<div class="info-box preview-box">' +
+              '<svg class="info-icon" style="color: var(--emerald-600);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<polyline points="20 6 9 17 4 12"></polyline>' +
+              '</svg>' +
+              '<span>Next ready will be <strong>' + escapeHtml(formatFullDate(previewReadyDate)) + '</strong> (' + WINDOW_DAYS + 'd later).</span>' +
+            '</div>' +
             '<label for="dayNoteInput" class="field-label">Optional note</label>' +
             '<textarea id="dayNoteInput" class="note-textarea" maxlength="240" placeholder="Add a short note before marking done..."></textarea>' +
             '<div class="panel-actions">' +
@@ -1665,20 +1596,19 @@
           '<div class="day-panel-header">' +
             '<div>' +
               '<div class="day-panel-title-row">' +
-                '<h3 class="day-panel-title">' + escapeHtml(formatFullDate(selectedDate)) + '</h3>' +
+                '<h3 class="day-panel-title">' + escapeHtml(formatFullDate(selectedDateKey)) + '</h3>' +
                 (isToday ? '<span class="today-tag">Today</span>' : '') +
               '</div>' +
-              '<p class="day-panel-week">Week of ' + escapeHtml(weekRangeStr) + '</p>' +
+              '<p class="day-panel-sub">' + escapeHtml(subText) + '</p>' +
             '</div>' +
-            statusBadgeHtml +
+            badgeHtml +
           '</div>' +
           bodyHtml;
 
         const saveNoteBtn = document.getElementById('saveNoteBtn');
         if (saveNoteBtn) {
           saveNoteBtn.addEventListener('click', function () {
-            const val = document.getElementById('dayNoteInput').value;
-            updateNote(selectedDateKey, val);
+            updateNote(selectedDateKey, document.getElementById('dayNoteInput').value);
           });
         }
 
@@ -1692,62 +1622,64 @@
         const markAnywayBtn = document.getElementById('markAnywayBtn');
         if (markAnywayBtn) {
           markAnywayBtn.addEventListener('click', function () {
-            const val = document.getElementById('dayNoteInput').value;
-            markDayDone(selectedDateKey, val);
-            showToast('Logged ' + formatShortDate(selectedDate) + ' as over-limit');
+            markDayDone(selectedDateKey, document.getElementById('dayNoteInput').value);
+            showToast('Logged early — next ready ' + formatShortDate(previewReadyDate));
           });
         }
 
         const markDoneBtn = document.getElementById('markDoneBtn');
         if (markDoneBtn) {
           markDoneBtn.addEventListener('click', function () {
-            const val = document.getElementById('dayNoteInput').value;
-            markDayDone(selectedDateKey, val);
-            showToast('Marked ' + formatShortDate(selectedDate) + ' as done');
+            markDayDone(selectedDateKey, document.getElementById('dayNoteInput').value);
+            showToast('Marked done — next ready ' + formatShortDate(previewReadyDate));
           });
         }
       }
 
-      function renderStatsAndLog() {
-        const stats = calculateStats();
-        cleanWeeksCountEl.textContent = String(stats.cleanWeeks);
-        overLimitWeeksCountEl.textContent = String(stats.overLimitWeeks);
-        totalLoggedCountEl.textContent = String(stats.totalLogged);
+      function renderStatsAndLog(tl) {
+        onTrackCountEl.textContent = String(tl.cleanCount);
+        extraCountEl.textContent = String(tl.extraCount);
+        totalLoggedCountEl.textContent = String(tl.totalCount);
 
         logContainer.classList.toggle('hidden', !isLogOpen);
         logChevron.classList.toggle('open', isLogOpen);
         toggleLogBtn.setAttribute('aria-expanded', String(isLogOpen));
 
-        const sortedKeys = Object.keys(state.completions).sort(function (a, b) {
-          return b.localeCompare(a);
-        });
-
-        if (sortedKeys.length === 0) {
-          logContainer.innerHTML = '<div class="log-empty">No entries logged yet. Mark today when you are ready.</div>';
+        if (tl.sortedKeys.length === 0) {
+          logContainer.innerHTML = '<div class="log-empty">No entries logged yet. Mark a day when you are ready.</div>';
           return;
         }
 
-        logContainer.innerHTML = sortedKeys
+        // Display newest-first
+        const newestFirst = tl.sortedKeys.slice().reverse();
+
+        logContainer.innerHTML = newestFirst
           .map(function (key) {
-            const d = parseDateKey(key);
             const entry = state.completions[key];
-            const isExtra = getCompletionRankInWeek(key) >= 2;
-            const badgeHtml = isExtra
+            const info = tl.evaluated[key];
+            const isExtra = info.status === 'extra';
+
+            const statusBadge = isExtra
               ? '<span class="badge badge-rose">Extra</span>'
               : '<span class="badge badge-emerald">On Track</span>';
+
+            const gapBadge = info.gap !== null
+              ? '<span class="badge badge-gap">+' + info.gap + 'd' + (isExtra ? ' early' : '') + '</span>'
+              : '<span class="badge badge-gap">First</span>';
 
             return (
               '<div class="log-item">' +
                 '<button type="button" class="log-jump-btn" data-jump-key="' + key + '">' +
                   '<div class="log-date-row">' +
-                    '<span class="log-date">' + escapeHtml(formatFullDateWithYear(d)) + '</span>' +
-                    badgeHtml +
+                    '<span class="log-date">' + escapeHtml(formatFullDateWithYear(key)) + '</span>' +
+                    statusBadge +
+                    gapBadge +
                   '</div>' +
                   (entry.note
                     ? '<p class="log-note">' + escapeHtml(entry.note) + '</p>'
                     : '<p class="log-note empty">No note</p>') +
                 '</button>' +
-                '<button type="button" class="log-delete-btn" data-delete-key="' + key + '" aria-label="Delete entry for ' + escapeHtml(formatShortDate(d)) + '">' +
+                '<button type="button" class="log-delete-btn" data-delete-key="' + key + '" aria-label="Delete entry for ' + escapeHtml(formatShortDate(key)) + '">' +
                   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
                     '<polyline points="3 6 5 6 21 6"></polyline>' +
                     '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>' +
@@ -1763,30 +1695,29 @@
         logContainer.querySelectorAll('button[data-jump-key]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             const key = btn.getAttribute('data-jump-key');
-            const d = parseDateKey(key);
+            const p = key.split('-').map(Number);
             selectedDateKey = key;
-            viewYear = d.getFullYear();
-            viewMonth = d.getMonth();
-            renderCalendar();
-            renderDayPanel();
+            viewYear = p[0];
+            viewMonth = p[1] - 1;
+            renderAll();
             dayPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           });
         });
 
         logContainer.querySelectorAll('button[data-delete-key]').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            const key = btn.getAttribute('data-delete-key');
-            unmarkDay(key);
+            unmarkDay(btn.getAttribute('data-delete-key'));
           });
         });
       }
 
       function renderAll() {
+        const tl = evaluateTimeline();
         renderHeader();
-        renderStatusBanner();
-        renderCalendar();
-        renderDayPanel();
-        renderStatsAndLog();
+        renderStatusBanner(tl);
+        renderCalendar(tl);
+        renderDayPanel(tl);
+        renderStatsAndLog(tl);
       }
 
       /* --------------------------------------------------------------------
@@ -1800,27 +1731,7 @@
       });
 
       taskTitleInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          taskTitleInput.blur();
-        }
-      });
-
-      weekStartMonBtn.addEventListener('click', function () {
-        if (state.weekStartsOn !== 1) {
-          state.weekStartsOn = 1;
-          saveState();
-          renderAll();
-          showToast('Week starts on Monday');
-        }
-      });
-
-      weekStartSunBtn.addEventListener('click', function () {
-        if (state.weekStartsOn !== 0) {
-          state.weekStartsOn = 0;
-          saveState();
-          renderAll();
-          showToast('Week starts on Sunday');
-        }
+        if (e.key === 'Enter') taskTitleInput.blur();
       });
 
       prevMonthBtn.addEventListener('click', function () {
@@ -1829,7 +1740,7 @@
           viewMonth = 11;
           viewYear -= 1;
         }
-        renderCalendar();
+        renderCalendar(evaluateTimeline());
       });
 
       nextMonthBtn.addEventListener('click', function () {
@@ -1838,20 +1749,19 @@
           viewMonth = 0;
           viewYear += 1;
         }
-        renderCalendar();
+        renderCalendar(evaluateTimeline());
       });
 
       todayBtn.addEventListener('click', function () {
-        viewYear = todayDate.getFullYear();
-        viewMonth = todayDate.getMonth();
+        viewYear = todayParts[0];
+        viewMonth = todayParts[1] - 1;
         selectedDateKey = todayKey;
-        renderCalendar();
-        renderDayPanel();
+        renderAll();
       });
 
       toggleLogBtn.addEventListener('click', function () {
         isLogOpen = !isLogOpen;
-        renderStatsAndLog();
+        renderStatsAndLog(evaluateTimeline());
       });
 
       // Boot
